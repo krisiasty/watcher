@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com">
+<plist version="1.0">
+<dict>
+    <!-- Unique identifier for the service -->
+    <key>Label</key>
+    <string>com.user.watcher</string>
+
+    <!-- Path to binary and all your custom arguments -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/watcher</string>
+        <string>-watched</string>
+        <string>/etc/resolv.conf</string>
+        <string>-content</string>
+        <string>/etc/resolv.conf.orig</string>
+        <string>-every</string>
+        <string>5m</string>
+        <string>-mode</string>
+        <string>0644</string>
+    </array>
+
+    <!-- Start the service immediately upon load/boot -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Automatically restart the process if it crashes -->
+    <key>KeepAlive</key>
+    <true/>
+
+    <!-- Redirect log.Printf output to a file for debugging -->
+    <key>StandardOutPath</key>
+    <string>/var/log/watcher.log</string>
+
+    <!-- Redirect errors to a separate file -->
+    <key>StandardErrorPath</key>
+    <string>/var/log/watcher.log</string>
+</dict>
+</plist>
