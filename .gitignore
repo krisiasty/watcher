@@ -24,10 +24,15 @@ profile.cov
 go.work
 go.work.sum
 
+# Go cache
+.gocache/
+
 # env file
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+
+# program binary
 watcher

@@ -5,13 +5,16 @@ import (
 	"flag"
 	"log"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
 )
 
 func main() {
+	log.Printf("starting watcher...")
 	// handle command line arguments
 	watchedPath := flag.String("watched", "", "full path to the file to watch")
 	contentPath := flag.String("content", "", "full path to file with expected content")
@@ -85,11 +88,19 @@ func main() {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
+	// handle graceful shutdown
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(sigCh)
+
 	var lastSync time.Time
 
 	// main event loop
 	for {
 		select {
+		case sig := <-sigCh:
+			log.Printf("received signal %s, shutting down.", sig)
+			return
 		case event, ok := <-watcher.Events:
 			if !ok {
 				return

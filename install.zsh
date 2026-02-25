@@ -26,19 +26,36 @@ go build -o "${PROGRAM_NAME}" .
 
 echo "installing binary to ${INSTALL_PATH}..."
 sudo install -m 755 "${PROGRAM_NAME}" "${INSTALL_PATH}"
+sudo xattr -c "${INSTALL_PATH}" >/dev/null 2>&1 || true
 
 echo "installing launch daemon plist to ${PLIST_DEST_PATH}..."
 sudo install -m 644 "${PLIST_SOURCE_PATH}" "${PLIST_DEST_PATH}"
 sudo chown root:wheel "${PLIST_DEST_PATH}"
+sudo chmod 644 "${PLIST_DEST_PATH}"
+sudo xattr -c "${PLIST_DEST_PATH}" >/dev/null 2>&1 || true
 
-if sudo launchctl print "${SERVICE_TARGET}" >/dev/null 2>&1; then
-  echo "service already loaded, booting out ${SERVICE_TARGET}..."
-  sudo launchctl bootout "${SERVICE_TARGET}" || true
-fi
+echo "validating plist format..."
+plutil -lint "${PLIST_DEST_PATH}"
+
+echo "removing any previously loaded service state..."
+sudo launchctl bootout system "${PLIST_DEST_PATH}" >/dev/null 2>&1 || true
+sudo launchctl bootout "${SERVICE_TARGET}" >/dev/null 2>&1 || true
+
+echo "ensuring service is enabled in launchd overrides..."
+sudo launchctl enable "${SERVICE_TARGET}" >/dev/null 2>&1 || true
 
 echo "bootstrapping service ${SERVICE_TARGET}..."
-sudo launchctl bootstrap system "${PLIST_DEST_PATH}"
-sudo launchctl enable "${SERVICE_TARGET}" || true
+if ! sudo launchctl bootstrap system "${PLIST_DEST_PATH}"; then
+  echo "bootstrap failed. collecting diagnostics..." >&2
+  sudo ls -l "${PLIST_DEST_PATH}" "${INSTALL_PATH}" >&2 || true
+  sudo xattr -l "${PLIST_DEST_PATH}" >&2 || true
+  sudo xattr -l "${INSTALL_PATH}" >&2 || true
+  plutil -lint "${PLIST_DEST_PATH}" >&2 || true
+  sudo launchctl print "${SERVICE_TARGET}" >&2 || true
+  sudo launchctl print-disabled system | grep "${SERVICE_LABEL}" >&2 || true
+  sudo log show --last 15m --info --debug --style compact --predicate 'process == "launchd" AND (composedMessage CONTAINS[c] "com.user.watcher" OR composedMessage CONTAINS[c] "com.user.watcher.plist")' >&2 || true
+  exit 1
+fi
 sudo launchctl kickstart -k "${SERVICE_TARGET}" || true
 
 echo "done."

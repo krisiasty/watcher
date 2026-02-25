@@ -10,7 +10,6 @@ SERVICE_TARGET="system/${SERVICE_LABEL}"
 if sudo launchctl print "${SERVICE_TARGET}" >/dev/null 2>&1; then
   echo "stopping and unloading service ${SERVICE_TARGET}..."
   sudo launchctl bootout "${SERVICE_TARGET}" || true
-  sudo launchctl disable "${SERVICE_TARGET}" || true
 else
   echo "service ${SERVICE_TARGET} is not loaded."
 fi
