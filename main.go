@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+	_ "net/http/pprof"
 )
 
 func main() {
@@ -20,7 +22,17 @@ func main() {
 	contentPath := flag.String("content", "", "full path to file with expected content")
 	everySpec := flag.String("every", "5m", "how often to rewrite periodically (e.g. 5m, 1h)")
 	modeSpec := flag.String("mode", "0644", "watched file mode (e.g. 0644)")
+	pprofAddr := flag.String("pprof", "", "pprof listen address (disabled when empty, e.g. 127.0.0.1:6060)")
 	flag.Parse()
+
+	if *pprofAddr != "" {
+		go func() {
+			log.Printf("pprof enabled on http://%s/debug/pprof/", *pprofAddr)
+			if err := http.ListenAndServe(*pprofAddr, nil); err != nil {
+				log.Printf("pprof server stopped: %v", err)
+			}
+		}()
+	}
 
 	interval, err := time.ParseDuration(*everySpec)
 	if err != nil {
