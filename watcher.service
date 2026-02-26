@@ -1,0 +1,16 @@
+[Unit]
+Description=/etc/resolv.conf file watcher service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/watcher \
+    -watched /etc/resolv.conf \
+    -content /etc/resolv.conf.orig \
+    -every 5m \
+    -mode 0644
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
